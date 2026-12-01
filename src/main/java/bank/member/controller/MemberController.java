@@ -28,6 +28,7 @@ public class MemberController extends HttpServlet{
 			HttpServletResponse resp) throws ServletException, IOException {
 		
 		String path = req.getPathInfo();
+		
 		// 잘못된 경로 처리
 		if (path == null) path = "/";
 		
@@ -40,6 +41,7 @@ public class MemberController extends HttpServlet{
 			break;
 		case "/mypage":  
 			mypage(req, resp);
+			break;
 		default:
 			resp.sendError(HttpServletResponse.SC_NOT_FOUND);
 		
@@ -68,7 +70,11 @@ public class MemberController extends HttpServlet{
 			break;
 		case "/update": 
 			update(req, resp);
+		case "/password":
+			changePassword(req, resp);
+			break;
 		default:
+			
 			resp.sendError(HttpServletResponse.SC_NOT_FOUND);
 		}
 	}
@@ -201,6 +207,29 @@ public class MemberController extends HttpServlet{
 			forward(req, resp, "member/mypage");
 		}
 	}
+	
+	// 비밀번호 변경 처리
+	private void changePassword(HttpServletRequest req,
+			HttpServletResponse resp) throws ServletException, IOException {
+		LoginUser loginUser = getLoginUser(req);
+		
+		String currentPw = req.getParameter("currentPw");
+		String newPw = req.getParameter("newPw");
+		String newPw2 = req.getParameter("newPw2");
+		
+		try {
+			memberService.changePassword(loginUser, currentPw, newPw, newPw2);
+			
+			// 비밀번호 변경 후 세션 ID 교체
+			req.changeSessionId();
+			resp.sendRedirect(req.getContextPath() + "/member/mypage?pwChanged=1");
+			
+		} catch (BankException e) {
+			req.setAttribute("pwError", e.getMessage());
+			mypage(req, resp);
+		}
+	}
+
 
 	// 세션에서 로그인 정보 꺼내기 (없으면 null)
 	private LoginUser getLoginUser(HttpServletRequest req) {
