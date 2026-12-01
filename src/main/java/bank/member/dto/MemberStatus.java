@@ -1,5 +1,8 @@
 package bank.member.dto;
 
+
+
+//현호작성
 public enum MemberStatus {
 	
 	ACTIVE("정상"),

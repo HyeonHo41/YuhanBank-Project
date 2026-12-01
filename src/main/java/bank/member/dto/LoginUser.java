@@ -1,6 +1,9 @@
 package bank.member.dto;
 
-// View에 쓸 로그인 DTO (MemberDTO에 민감한 정보 빠진 버전)
+
+
+//현호작성
+// View에 쓸 로그인 DTO 
 public class LoginUser {
 
 	private final String memberId;
