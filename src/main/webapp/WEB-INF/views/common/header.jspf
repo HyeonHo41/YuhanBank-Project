@@ -1,0 +1,147 @@
+<%@ page pageEncoding="UTF-8" import="bank.member.dto.LoginUser, java.net.URLEncoder, java.nio.charset.StandardCharsets" %>
+<%--
+	공통 헤더
+
+	사용법 : 각 JSP 맨 위에서
+		<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+		<% request.setAttribute("pageTitle", "계좌 조회"); request.setAttribute("menu", "account"); %>
+		<%@ include file="/WEB-INF/views/common/header.jspf" %>
+			... 본문 ...
+		<%@ include file="/WEB-INF/views/common/footer.jspf" %>
+
+	menu 값 : account | transfer | savings | loan | fx | metal | sub | card | inquiry
+	여기서 만든 변수 ctx, loginUser 와 메서드 h(), on(), enc() 는 본문 JSP 와 footer 에서도 쓸 수 있다
+	(같은 이름의 변수·메서드를 본문 JSP 에서 또 만들면 안 된다)
+	메뉴 주소는 기능을 만들면서 실제 컨트롤러 주소에 맞게 고친다
+--%>
+<%!
+	// 화면에 출력할 글자의 < > & " ' 를 바꿔서 출력 (XSS 방지)
+	private String h(String value) {
+		if (value == null) return "";
+
+		StringBuilder sb = new StringBuilder(value.length());
+		for (char c : value.toCharArray()) {
+			switch (c) {
+			case '<':
+				sb.append("&lt;");
+				break;
+			case '>':
+				sb.append("&gt;");
+				break;
+			case '&':
+				sb.append("&amp;");
+				break;
+			case '"':
+				sb.append("&quot;");
+				break;
+			case '\'':
+				sb.append("&#39;");
+				break;
+			default:
+				sb.append(c);
+			}
+		}
+		return sb.toString();
+	}
+
+	// 현재 메뉴면 class="on" 과 aria-current 를 붙인다
+	private String on(String menu, String target) {
+		return target.equals(menu) ? " class=\"on\" aria-current=\"page\"" : "";
+	}
+
+	// 링크 주소에 넣을 값 (한글·특수문자를 % 형식으로, null 이면 빈 글자)
+	private String enc(Object value) {
+		return value == null ? "" : URLEncoder.encode(String.valueOf(value), StandardCharsets.UTF_8);
+	}
+%>
+<%
+	String ctx = request.getContextPath();
+	LoginUser loginUser = (LoginUser) session.getAttribute("loginUser");
+
+	// 화면 제목, 현재 메뉴 (본문 JSP 에서 request.setAttribute 로 넘김)
+	String pageTitle = (String) request.getAttribute("pageTitle");
+	String menu = (String) request.getAttribute("menu");
+	if (menu == null) menu = "";
+%>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= pageTitle == null ? "" : h(pageTitle) + " | " %>YuhanBank</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="<%= ctx %>/css/common.css">
+</head>
+<body>
+<a class="skip-link" href="#main">본문 바로가기</a>
+
+<header class="site-header">
+
+	<%-- ① 로고 · 로그인 영역 --%>
+	<div class="head-main">
+		<div class="inner">
+			<a class="logo" href="<%= ctx %>/main">
+				<span class="logo-mark" aria-hidden="true">
+					<svg viewBox="0 0 32 32" width="34" height="34">
+						<rect width="32" height="32" rx="9" fill="currentColor"/>
+						<path d="M7 13l9-5 9 5z" fill="#fff"/>
+						<path d="M9 14.5h2.5v7H9zM14.75 14.5h2.5v7h-2.5zM20.5 14.5H23v7h-2.5zM7 23h18v2H7z" fill="#fff"/>
+					</svg>
+				</span>
+				<span class="logo-text">YuhanBank<small>유한뱅크 인터넷뱅킹</small></span>
+			</a>
+
+			<div class="user-menu">
+<% if (loginUser == null) { %>
+				<a class="user-link" href="<%= ctx %>/member/login">로그인</a>
+				<a class="btn btn-primary btn-sm" href="<%= ctx %>/member/join">회원가입</a>
+<% } else { %>
+				<span class="user-hello"><strong><%= h(loginUser.getName()) %></strong>님</span>
+<%	if (loginUser.isAdmin()) { %>
+				<a class="user-link" href="<%= ctx %>/admin">관리자 페이지</a>
+<%	} %>
+				<%-- TODO 알림: 안 읽은 알림 개수 종 아이콘 (알림함 만들 때) --%>
+				<a class="user-link" href="<%= ctx %>/member/mypage">내 정보</a>
+				<%-- 로그아웃은 POST (링크 하나로 강제 로그아웃되는 것을 막는다) --%>
+				<form class="logout-form" action="<%= ctx %>/member/logout" method="post">
+					<button type="submit" class="user-link">로그아웃</button>
+				</form>
+<% } %>
+			</div>
+		</div>
+	</div>
+
+	<%-- ② 메뉴 바 : 마우스를 올리거나 Tab 으로 들어가면 하위 메뉴 펼침 --%>
+	<nav class="gnb" aria-label="주 메뉴">
+		<div class="inner">
+			<ul class="gnb-list">
+				<li class="has-sub">
+					<a href="<%= ctx %>/account/list"<%= on(menu, "account") %>>조회</a>
+					<ul class="sub">
+						<li><a href="<%= ctx %>/account/list">계좌 조회</a></li>
+						<li><a href="<%= ctx %>/account/history">거래내역</a></li>
+						<li><a href="<%= ctx %>/account/open">계좌 개설</a></li>
+					</ul>
+				</li>
+				<li class="has-sub">
+					<a href="<%= ctx %>/account/transfer"<%= on(menu, "transfer") %>>이체</a>
+					<ul class="sub">
+						<li><a href="<%= ctx %>/account/transfer">계좌이체</a></li>
+						<li><a href="<%= ctx %>/schedule">예약·자동이체</a></li>
+						<li><a href="<%= ctx %>/gift">증여</a></li>
+					</ul>
+				</li>
+				<li><a href="<%= ctx %>/savings"<%= on(menu, "savings") %>>예금·적금</a></li>
+				<li><a href="<%= ctx %>/loan"<%= on(menu, "loan") %>>대출</a></li>
+				<li><a href="<%= ctx %>/fx"<%= on(menu, "fx") %>>외환</a></li>
+				<li><a href="<%= ctx %>/metal"<%= on(menu, "metal") %>>금·은</a></li>
+				<li><a href="<%= ctx %>/sub"<%= on(menu, "sub") %>>청약</a></li>
+				<li><a href="<%= ctx %>/card"<%= on(menu, "card") %>>카드</a></li>
+				<li><a href="<%= ctx %>/inquiry"<%= on(menu, "inquiry") %>>고객센터</a></li>
+			</ul>
+		</div>
+	</nav>
+</header>
+
+<main id="main" class="site-main" tabindex="-1">

@@ -15,6 +15,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
+
+
+//현호작성
 @WebServlet("/member/*")  // member 시작 경로 다 받은 다음 -> switch로 분기처리 
 public class MemberController extends HttpServlet{
 	
@@ -35,15 +38,15 @@ public class MemberController extends HttpServlet{
 		case "/join":
 			forward(req, resp, "member/join");
 			break;
-		case "/logout":
-			logout(req, resp);
-			break;
+		case "/mypage":  
+			mypage(req, resp);
 		default:
 			resp.sendError(HttpServletResponse.SC_NOT_FOUND);
 		
 		}
 	}
 	
+
 
 	@Override //Create, Update, Delete 요청 처리
 	protected void doPost(HttpServletRequest req,
@@ -57,9 +60,14 @@ public class MemberController extends HttpServlet{
 		case "/login":
 			login(req, resp);
 			break;
+		case "/logout": 
+			logout(req, resp);
+			break;
 		case "/join":
 			join(req, resp);
 			break;
+		case "/update": 
+			update(req, resp);
 		default:
 			resp.sendError(HttpServletResponse.SC_NOT_FOUND);
 		}
@@ -153,7 +161,52 @@ public class MemberController extends HttpServlet{
 			throw new BankException("생년월일 형식이 올바르지 않습니다.");
 		}
 	}
+	
+	// 마이페이지 처리
+	private void mypage(HttpServletRequest req,
+			HttpServletResponse resp) throws ServletException, IOException {
 
+		LoginUser loginUser = getLoginUser(req);
+		
+		try {
+			req.setAttribute("member", memberService.getMyInfo(loginUser.getMemberId()));
+		} catch (BankException e) {
+			req.setAttribute("error", e.getMessage());
+		}
+		forward(req, resp, "member/mypage");
+	}
+	
+	// 내 정보 수정 처리
+	private void update(HttpServletRequest req,
+			HttpServletResponse resp) throws ServletException, IOException {
+		LoginUser loginUser = getLoginUser(req);
+		
+		MemberDTO dto = new MemberDTO();
+		dto.setMemberName(trim(req.getParameter("memberName")));
+		dto.setPhone(trim(req.getParameter("phone")));
+		dto.setEmail(trim(req.getParameter("email")));
+		
+		try {
+			dto.setBirthDate(parseDate(req.getParameter("birthDate")));
+			
+			LoginUser updated = memberService.updateInfo(loginUser, dto);
+			
+			req.getSession().setAttribute("loginUser", updated);
+			resp.sendRedirect(req.getContextPath() + "/member/mypage?updated=1");
+			
+		} catch (BankException e) {
+			dto.setMemberId(loginUser.getMemberId());
+			req.setAttribute("error", e.getMessage());
+			req.setAttribute("member", dto);
+			forward(req, resp, "member/mypage");
+		}
+	}
+
+	// 세션에서 로그인 정보 꺼내기 (없으면 null)
+	private LoginUser getLoginUser(HttpServletRequest req) {
+		HttpSession session = req.getSession(false);
+		return (session == null) ? null : (LoginUser) session.getAttribute("loginUser");
+	}
 
 	private void forward(HttpServletRequest req, HttpServletResponse resp, String view) 
 			throws ServletException, IOException {

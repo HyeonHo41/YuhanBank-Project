@@ -1,0 +1,32 @@
+<%@ page pageEncoding="UTF-8" %>
+<%--
+	공통 푸터
+	header.jspf 와 짝으로 각 JSP 맨 아래에서 include 한다 (변수 ctx 는 header.jspf 에서 만든 것)
+--%>
+</main>
+
+<footer class="site-footer">
+	<div class="inner">
+		<ul class="foot-links">
+			<li><a href="<%= ctx %>/inquiry">고객센터</a></li>
+			<li><a href="<%= ctx %>/member/mypage">내 정보</a></li>
+		</ul>
+
+		<div class="foot-bottom">
+			<p class="foot-logo">YuhanBank</p>
+
+			<div class="foot-info">
+				<p>유한대학교 JAVA 응용 기말 팀 프로젝트 · JSP / Servlet + Oracle 은행 웹사이트</p>
+				<p>실제 금융 거래가 이루어지지 않는 학습용 사이트입니다.</p>
+				<p class="foot-copy">© 2026 YuhanBank</p>
+			</div>
+
+			<a class="foot-github" href="https://github.com/HyeonHo41/YuhanBank-Project" target="_blank" rel="noopener noreferrer">
+				GitHub<span class="sr-only"> (새 창 열림)</span>
+			</a>
+		</div>
+	</div>
+</footer>
+
+</body>
+</html>

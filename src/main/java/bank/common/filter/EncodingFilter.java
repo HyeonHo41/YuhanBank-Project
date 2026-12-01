@@ -9,6 +9,7 @@ import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
 import jakarta.servlet.annotation.WebFilter;
 
+// 현호작성
 @WebFilter("/*")
 public class EncodingFilter implements Filter {
     @Override

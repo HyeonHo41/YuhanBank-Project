@@ -4,6 +4,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 
+
+
+//현호작성
 public class MemberDTO {
 
 	// MemberDTO -> Role, Status는 ENUM값으로 관리(DB는 check)
