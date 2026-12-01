@@ -102,6 +102,31 @@ public class TransactionDAO {
 		}
 	}
 
+	// 회원의 모든 계좌 최근 거래 (최신순, limit건)
+	public List<TransactionDTO> findRecentByMember(Connection conn, String memberId, int limit) throws SQLException {
+		String sql = "SELECT T.*, R.ACCOUNT_NUMBER AS RELATED_ACCOUNT_NUMBER, A.ACCOUNT_NUMBER AS OWN_ACCOUNT_NUMBER "
+				+ "FROM TRANSACTION_HISTORY T "
+				+ "JOIN ACCOUNT A ON A.ACCOUNT_ID = T.ACCOUNT_ID "
+				+ "LEFT JOIN ACCOUNT R ON R.ACCOUNT_ID = T.RELATED_ACCOUNT_ID "
+				+ "WHERE A.MEMBER_ID = ? "
+				+ "ORDER BY T.TRANSACTION_ID DESC FETCH FIRST ? ROWS ONLY";
+
+		List<TransactionDTO> list = new ArrayList<>();
+
+		try (PreparedStatement ps = conn.prepareStatement(sql)) {
+			ps.setString(1, memberId);
+			ps.setInt(2, limit);
+			try (ResultSet rs = ps.executeQuery()) {
+				while (rs.next()) {
+					TransactionDTO dto = transactionDtoMapper(rs);
+					dto.setAccountNumber(rs.getString("OWN_ACCOUNT_NUMBER"));
+					list.add(dto);
+				}
+			}
+		}
+		return list;
+	}
+
 	// TransactionDTO로 변환
 	private TransactionDTO transactionDtoMapper(ResultSet rs) throws SQLException {
 

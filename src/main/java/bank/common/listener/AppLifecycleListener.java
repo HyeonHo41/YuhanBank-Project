@@ -7,8 +7,14 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import bank.common.scheduler.BankScheduler;
+import bank.maintenance.job.MaintenanceJob;
+import bank.member.job.LoginLockScheduler;
+import bank.savings.job.SavingsJob;
 import bank.schedule.job.AutoTransferJob;
 import bank.schedule.job.ReservedTransferJob;
+import bank.security.service.AutoLogoutWatcher;
+import bank.security.service.OtpManager;
+import bank.security.service.SuspiciousWatcher;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
 import jakarta.servlet.annotation.WebListener;
@@ -25,9 +31,17 @@ public class AppLifecycleListener implements ServletContextListener {
 	public void contextInitialized(ServletContextEvent sce) {
 		BankScheduler.start();
 
+		// 점검 상태를 먼저 확인 (다른 작업들이 이 값을 봄)
+		start("은행 점검 확인", MaintenanceJob::start);
+
 		// 예약·자동이체
 		start("예약이체 복구", ReservedTransferJob::restore);
 		start("자동이체", AutoTransferJob::start);
+		start("적금 자동 납입·예금 이자", SavingsJob::start);
+		start("OTP 카운트다운", OtpManager::start);
+		start("로그인 잠금 해제 복구", LoginLockScheduler::restore);
+		start("자동 로그아웃 감시", AutoLogoutWatcher::start);
+		start("이상 거래 감시", SuspiciousWatcher::start);
 
 		// 대출·환전·금은·청약 스레드는 여기에 start(...) 한 줄씩 추가
 
