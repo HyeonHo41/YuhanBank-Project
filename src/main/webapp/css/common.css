@@ -156,3 +156,18 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 
 	.foot-bottom { flex-direction: column; gap: 12px; }
 }
+/* ---------- 8. 헤더 추가 : 점검 안내 · 자동 로그아웃 · 알림 종 ---------- */
+.maint-banner { background: #fff4d6; color: #7a5300; font-size: .9375rem; }
+.maint-banner .inner { padding-top: 10px; padding-bottom: 10px; }
+.maint-banner.running { background: var(--error); color: #fff; font-weight: 600; }
+
+.logout-timer { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; color: var(--text-muted); font-size: .875rem; }
+.logout-timer.warn { color: var(--error); font-weight: 700; }
+
+.bell { position: relative; display: inline-flex; color: var(--text-sub); }
+.bell:hover { color: var(--primary); }
+.bell-count {
+	position: absolute; top: -6px; right: -8px; min-width: 18px; height: 18px; padding: 0 5px;
+	border-radius: 9px; background: var(--error); color: #fff; font-size: .6875rem; font-weight: 700;
+	line-height: 18px; text-align: center;
+}

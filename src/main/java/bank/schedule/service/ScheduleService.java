@@ -16,6 +16,8 @@ import bank.account.service.MoneyService;
 import bank.common.exception.BankException;
 import bank.common.util.DBUtil;
 import bank.common.util.MoneyUtil;
+import bank.notice.dto.NotiType;
+import bank.notice.service.Notifier;
 import bank.schedule.dao.AutoTransferDAO;
 import bank.schedule.dao.ReservedTransferDAO;
 import bank.schedule.dto.AutoTransferDTO;
@@ -175,15 +177,20 @@ public class ScheduleService {
 						autoTx(r.getToAccountId(), TxType.TRANSFER_IN, r.getAmount(), "예약이체 ← " + r.getFromNumber(), sourceKey));
 				reservedDAO.complete(conn, reserveId);
 				conn.commit();
-				// TODO 알림: MONEY "예약이체 완료: 110-xxx 로 n원"
+				Notifier.sendToAccountOwner(r.getFromAccountId(), NotiType.MONEY, "예약이체 완료: " + r.getToNumber()
+						+ "로 " + MoneyUtil.won(r.getAmount()), "/schedule?tab=reserve");
 				return true;
 
 			} catch (BankException e) {
 				// 잔액 부족 등 -> 이체는 취소하고 실패 기록만 따로 저장
 				DBUtil.rollback(conn);
 				reservedDAO.fail(conn, reserveId, cut(e.getMessage()));
+				ReservedTransferDTO failed = reservedDAO.findByIdForUpdate(conn, reserveId);
 				conn.commit();
-				// TODO 알림: MONEY "예약이체 실패: (이유)"
+				if (failed != null) {
+					Notifier.sendToAccountOwner(failed.getFromAccountId(), NotiType.MONEY, "예약이체 실패 (" + failed.getToNumber()
+							+ ", " + MoneyUtil.won(failed.getAmount()) + "): " + e.getMessage(), "/schedule?tab=reserve");
+				}
 				return false;
 
 			} catch (SQLException | RuntimeException e) {
@@ -243,7 +250,8 @@ public class ScheduleService {
 				if (t.getEndDate() != null && LocalDate.now().isAfter(t.getEndDate())) {
 					autoDAO.stopByEndDate(conn, autoTransferId);
 					conn.commit();
-					// TODO 알림: MONEY "자동이체(→ 110-xxx)가 종료일이 지나 끝났습니다."
+					Notifier.sendToAccountOwner(t.getFromAccountId(), NotiType.MONEY, "자동이체(→ " + t.getToNumber()
+							+ ")가 종료일이 지나 끝났습니다.", "/schedule?tab=auto");
 					return false;
 				}
 
@@ -270,7 +278,10 @@ public class ScheduleService {
 					autoDAO.skipRun(conn, autoTransferId, nextRunAt(t));
 				}
 				conn.commit();
-				// TODO 알림: MONEY "자동이체 n원 실패 (이유) - 다음 회차에 다시 시도합니다."
+				if (t != null) {
+					Notifier.sendToAccountOwner(t.getFromAccountId(), NotiType.MONEY, "자동이체 " + MoneyUtil.won(t.getAmount())
+							+ " 실패 (" + e.getMessage() + ") - 다음 회차에 다시 시도합니다.", "/schedule?tab=auto");
+				}
 				return false;
 
 			} catch (SQLException | RuntimeException e) {

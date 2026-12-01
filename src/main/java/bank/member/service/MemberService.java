@@ -6,6 +6,7 @@ import java.sql.SQLIntegrityConstraintViolationException;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Map;
 
 import bank.common.exception.BankException;
 import bank.common.exception.DuplicateMemberException;
@@ -14,7 +15,11 @@ import bank.common.util.PasswordUtil;
 import bank.member.dao.MemberDAO;
 import bank.member.dto.LoginUser;
 import bank.member.dto.MemberDTO;
+import bank.member.dto.MemberRole;
 import bank.member.dto.MemberStatus;
+import bank.member.job.LoginLockScheduler;
+import bank.security.dto.OtpPurpose;
+import bank.security.service.OtpManager;
 
 
 
@@ -212,7 +217,9 @@ public class MemberService {
 		memberDAO.increaseLoginFail(conn, memberId);
 		
 		if (failCnt >= MAX_LOGIN_FAIL) {
-			memberDAO.lock(conn, memberId, LocalDateTime.now().plusSeconds(LOCK_SECONDS));
+			LocalDateTime until = LocalDateTime.now().plusSeconds(LOCK_SECONDS);
+			memberDAO.lock(conn, memberId, until);
+			LoginLockScheduler.scheduleUnlock(memberId, until);
 			return "비밀번호를 " + MAX_LOGIN_FAIL + "회 틀려 계정이 잠겼습니다. "
 					+ LOCK_SECONDS + "초 후 다시 시도해주세요.";
 		}
@@ -221,6 +228,74 @@ public class MemberService {
 
 
 	
+	// 회원 탈퇴 (비밀번호 확인 -> 남은 상품 확인 -> 카드·계좌 해지 -> WITHDRAWN)
+	public void withdraw(LoginUser loginUser, String memberPw, String otp) {
+		if (memberPw == null || memberPw.isBlank()) {
+			throw new BankException("비밀번호를 입력해주세요.");
+		}
+
+		try (Connection conn = DBUtil.getConnection()) {
+			conn.setAutoCommit(false);   // 카드 해지 + 계좌 해지 + 탈퇴를 한 번에
+
+			try {
+				MemberDTO member = memberDAO.findByIdForUpdate(conn, loginUser.getMemberId());
+
+				if (member == null || member.getMemberStatus() == MemberStatus.WITHDRAWN) {
+					throw new BankException("회원 정보를 찾을 수 없습니다.");
+				}
+				if (member.getMemberRole() == MemberRole.ADMIN) {
+					throw new BankException("관리자 계정은 탈퇴할 수 없습니다.");
+				}
+				if (!PasswordUtil.matches(memberPw, member.getMemberPw())) {
+					throw new BankException("비밀번호가 일치하지 않습니다.");
+				}
+
+				checkWithdrawBlockers(memberDAO.countWithdrawBlockers(conn, member.getMemberId()));
+				OtpManager.verify(member.getMemberId(), OtpPurpose.WITHDRAW, otp);
+
+				memberDAO.closeAllCards(conn, member.getMemberId());
+				memberDAO.closeAllAccounts(conn, member.getMemberId());
+				memberDAO.withdraw(conn, member.getMemberId());
+				conn.commit();
+
+			} catch (SQLException | RuntimeException e) {
+				DBUtil.rollback(conn);
+				throw e;
+			}
+
+		} catch (SQLException e) {
+			throw new BankException("회원 탈퇴 중 오류가 발생했습니다.", e);
+		}
+	}
+
+	// 남은 상품이 하나라도 있으면 무엇을 정리해야 하는지 안내
+	private void checkWithdrawBlockers(Map<String, Integer> counts) {
+		if (counts.get("BALANCE_ACCOUNTS") > 0) {
+			throw new BankException("잔액이 남아 있는 계좌가 있습니다. 모두 출금·이체한 뒤 탈퇴해주세요.");
+		}
+		if (counts.get("FOREIGN_BALANCE") > 0) {
+			throw new BankException("외화 잔액이 남아 있습니다. 원화로 환전한 뒤 탈퇴해주세요.");
+		}
+		if (counts.get("SAVINGS") > 0) {
+			throw new BankException("진행 중인 적금이 있습니다. 해지하거나 만기 후 탈퇴해주세요.");
+		}
+		if (counts.get("DEPOSITS") > 0) {
+			throw new BankException("진행 중인 정기예금이 있습니다. 해지하거나 만기 후 탈퇴해주세요.");
+		}
+		if (counts.get("LOANS") > 0) {
+			throw new BankException("상환하지 않은 대출(또는 심사 중인 대출)이 있어 탈퇴할 수 없습니다.");
+		}
+		if (counts.get("METALS") > 0) {
+			throw new BankException("보유 중인 금·은이 있습니다. 매도한 뒤 탈퇴해주세요.");
+		}
+		if (counts.get("SUBSCRIPTIONS") > 0) {
+			throw new BankException("가입 중인 청약이 있습니다. 해지한 뒤 탈퇴해주세요.");
+		}
+		if (counts.get("TRANSFERS") > 0) {
+			throw new BankException("진행 중인 자동이체·예약이체가 있습니다. 해지·취소한 뒤 탈퇴해주세요.");
+		}
+	}
+
 	// 회원가입 정규식 
 	private void validateJoin(MemberDTO dto, String memberPw2) {
 		String id = dto.getMemberId();

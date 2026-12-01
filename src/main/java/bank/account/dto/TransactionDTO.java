@@ -19,6 +19,7 @@ public class TransactionDTO {
 
 
 	private String relatedAccountNumber;  
+	private String accountNumber;   // 이 거래가 일어난 내 계좌번호 (메인 최근 거래)
 
 	public TransactionDTO() {
 	}
@@ -109,6 +110,14 @@ public class TransactionDTO {
 
 	public void setRelatedAccountNumber(String relatedAccountNumber) {
 		this.relatedAccountNumber = relatedAccountNumber;
+	}
+
+	public String getAccountNumber() {
+		return accountNumber;
+	}
+
+	public void setAccountNumber(String accountNumber) {
+		this.accountNumber = accountNumber;
 	}
 	
 	

@@ -157,7 +157,8 @@ public class AccountController extends HttpServlet {
 
 		try {
 			BigDecimal balance = accountService.transfer(getMemberId(req),
-					parseId(req.getParameter("accountId")), req.getParameter("pin"), toNumber, amount);
+					parseId(req.getParameter("accountId")), req.getParameter("pin"), toNumber, amount,
+					req.getParameter("otp"));
 
 			flash(req, toNumber + " 계좌로 " + MoneyUtil.won(MoneyUtil.parseWon(amount))
 					+ " 이체되었습니다. 현재 잔액: " + MoneyUtil.won(balance));

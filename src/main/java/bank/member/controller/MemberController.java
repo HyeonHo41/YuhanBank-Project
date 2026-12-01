@@ -70,8 +70,12 @@ public class MemberController extends HttpServlet{
 			break;
 		case "/update": 
 			update(req, resp);
+			break;
 		case "/password":
 			changePassword(req, resp);
+			break;
+		case "/withdraw":
+			withdraw(req, resp);
 			break;
 		default:
 			
@@ -230,6 +234,27 @@ public class MemberController extends HttpServlet{
 		}
 	}
 
+
+	// 회원 탈퇴 처리
+	private void withdraw(HttpServletRequest req,
+			HttpServletResponse resp) throws ServletException, IOException {
+		LoginUser loginUser = getLoginUser(req);
+
+		try {
+			memberService.withdraw(loginUser, req.getParameter("memberPw"), req.getParameter("otp"));
+
+			// 세션 전부 삭제 -> 새 세션에 안내 메시지만 담아 로그인 화면으로
+			req.getSession().invalidate();
+			HttpSession session = req.getSession(true);
+			session.setAttribute("flashKind", "ok");
+			session.setAttribute("flash", "탈퇴가 완료되었습니다. 그동안 이용해 주셔서 감사합니다.");
+			resp.sendRedirect(req.getContextPath() + "/member/login");
+
+		} catch (BankException e) {
+			req.setAttribute("withdrawError", e.getMessage());
+			mypage(req, resp);
+		}
+	}
 
 	// 세션에서 로그인 정보 꺼내기 (없으면 null)
 	private LoginUser getLoginUser(HttpServletRequest req) {

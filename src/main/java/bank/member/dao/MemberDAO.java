@@ -8,6 +8,10 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 import bank.member.dto.MemberDTO;
 import bank.member.dto.MemberRole;
@@ -172,6 +176,103 @@ public class MemberDAO {
 		String sql = "UPDATE MEMBER SET MEMBER_STATUS = 'ACTIVE', LOGIN_FAIL_CNT = 0, LOCKED_UNTIL = NULL "
 				+ "WHERE MEMBER_ID = ? AND MEMBER_STATUS = 'LOCKED'";
 		
+		try (PreparedStatement ps = conn.prepareStatement(sql)) {
+			ps.setString(1, memberId);
+			return ps.executeUpdate();
+		}
+	}
+
+	// 탈퇴 전 남아 있는 상품 수 (항목 이름 -> 개수)
+	public Map<String, Integer> countWithdrawBlockers(Connection conn, String memberId) throws SQLException {
+		// 계좌 잔액 · 외화 잔액 · 적금 · 예금 · 대출 · 금은 · 청약 · 자동이체/예약이체를 한 번에 셈
+		String sql = "SELECT "
+				+ "(SELECT COUNT(*) FROM ACCOUNT WHERE MEMBER_ID = ? AND STATUS != 'CLOSED' AND BALANCE > 0) AS BALANCE_ACCOUNTS, "
+				+ "(SELECT COUNT(*) FROM FOREIGN_ACCOUNT_INFO F JOIN ACCOUNT A ON A.ACCOUNT_ID = F.ACCOUNT_ID "
+				+ "  WHERE A.MEMBER_ID = ? AND F.IS_DELETED = 'N' AND (F.USD > 0 OR F.JPY > 0 OR F.CNY > 0 OR F.EUR > 0)) AS FOREIGN_BALANCE, "
+				+ "(SELECT COUNT(*) FROM SAVINGS S JOIN ACCOUNT A ON A.ACCOUNT_ID = S.ACCOUNT_ID "
+				+ "  WHERE A.MEMBER_ID = ? AND S.STATUS = 'ACTIVE') AS SAVINGS, "
+				+ "(SELECT COUNT(*) FROM TERM_DEPOSIT D JOIN ACCOUNT A ON A.ACCOUNT_ID = D.ACCOUNT_ID "
+				+ "  WHERE A.MEMBER_ID = ? AND D.STATUS = 'ACTIVE') AS DEPOSITS, "
+				+ "(SELECT COUNT(*) FROM LOAN_STATUS WHERE MEMBER_ID = ? AND STATUS IN ('WAIT', 'APPROVE') AND IS_DELETED = 'N') AS LOANS, "
+				+ "(SELECT COUNT(*) FROM METAL_HOLDING WHERE MEMBER_ID = ? AND METAL_AMOUNT > 0) AS METALS, "
+				+ "(SELECT COUNT(*) FROM SUBSCRIPTION S JOIN ACCOUNT A ON A.ACCOUNT_ID = S.SUB_ACCOUNT_ID "
+				+ "  WHERE A.MEMBER_ID = ? AND S.IS_DELETED = 'N') AS SUBSCRIPTIONS, "
+				+ "(SELECT COUNT(*) FROM AUTO_TRANSFER T JOIN ACCOUNT A ON A.ACCOUNT_ID = T.FROM_ACCOUNT_ID "
+				+ "  WHERE A.MEMBER_ID = ? AND T.STATUS = 'ACTIVE') "
+				+ "+ (SELECT COUNT(*) FROM RESERVED_TRANSFER R JOIN ACCOUNT A ON A.ACCOUNT_ID = R.FROM_ACCOUNT_ID "
+				+ "  WHERE A.MEMBER_ID = ? AND R.STATUS = 'WAITING') AS TRANSFERS "
+				+ "FROM DUAL";
+
+		Map<String, Integer> counts = new LinkedHashMap<>();
+
+		try (PreparedStatement ps = conn.prepareStatement(sql)) {
+			for (int i = 1; i <= 9; i++) {
+				ps.setString(i, memberId);
+			}
+			try (ResultSet rs = ps.executeQuery()) {
+				rs.next();
+				// 컬럼 이름 그대로 key로 사용
+				for (int i = 1; i <= rs.getMetaData().getColumnCount(); i++) {
+					counts.put(rs.getMetaData().getColumnLabel(i), rs.getInt(i));
+				}
+			}
+		}
+		return counts;
+	}
+
+	// 회원의 카드 전부 해지 (탈퇴 시)
+	public int closeAllCards(Connection conn, String memberId) throws SQLException {
+		String sql = "UPDATE CARD SET STATUS = 'CLOSED', UPDATED_AT = CURRENT_TIMESTAMP "
+				+ "WHERE STATUS != 'CLOSED' AND ACCOUNT_ID IN (SELECT ACCOUNT_ID FROM ACCOUNT WHERE MEMBER_ID = ?)";
+
+		try (PreparedStatement ps = conn.prepareStatement(sql)) {
+			ps.setString(1, memberId);
+			return ps.executeUpdate();
+		}
+	}
+
+	// 회원의 계좌 전부 해지 (탈퇴 시, 잔액 0원 확인 후)
+	public int closeAllAccounts(Connection conn, String memberId) throws SQLException {
+		String sql = "UPDATE ACCOUNT SET STATUS = 'CLOSED' WHERE MEMBER_ID = ? AND STATUS != 'CLOSED'";
+
+		try (PreparedStatement ps = conn.prepareStatement(sql)) {
+			ps.setString(1, memberId);
+			return ps.executeUpdate();
+		}
+	}
+
+	// 회원 탈퇴 -> 상태 WITHDRAWN (행은 남기고 이메일만 비워서 같은 이메일로 다시 가입 가능)
+	public int withdraw(Connection conn, String memberId) throws SQLException {
+		String sql = "UPDATE MEMBER SET MEMBER_STATUS = 'WITHDRAWN', WITHDRAWN_AT = CURRENT_TIMESTAMP, "
+				+ "EMAIL = NULL, UPDATED_AT = CURRENT_TIMESTAMP "
+				+ "WHERE MEMBER_ID = ? AND MEMBER_STATUS != 'WITHDRAWN'";
+
+		try (PreparedStatement ps = conn.prepareStatement(sql)) {
+			ps.setString(1, memberId);
+			return ps.executeUpdate();
+		}
+	}
+
+	// 시간이 정해진 잠금 회원 전체 (서버 시작 시 해제 예약 복구)
+	public List<MemberDTO> findLocked(Connection conn) throws SQLException {
+		String sql = "SELECT * FROM MEMBER WHERE MEMBER_STATUS = 'LOCKED' AND LOCKED_UNTIL IS NOT NULL";
+
+		List<MemberDTO> list = new ArrayList<>();
+
+		try (PreparedStatement ps = conn.prepareStatement(sql);
+				ResultSet rs = ps.executeQuery()) {
+			while (rs.next()) {
+				list.add(memberDtoMapper(rs));
+			}
+		}
+		return list;
+	}
+
+	// 잠금 시각이 지났을 때만 해제 (스케줄러)
+	public int unlockIfExpired(Connection conn, String memberId) throws SQLException {
+		String sql = "UPDATE MEMBER SET MEMBER_STATUS = 'ACTIVE', LOGIN_FAIL_CNT = 0, LOCKED_UNTIL = NULL "
+				+ "WHERE MEMBER_ID = ? AND MEMBER_STATUS = 'LOCKED' AND LOCKED_UNTIL <= CURRENT_TIMESTAMP";
+
 		try (PreparedStatement ps = conn.prepareStatement(sql)) {
 			ps.setString(1, memberId);
 			return ps.executeUpdate();

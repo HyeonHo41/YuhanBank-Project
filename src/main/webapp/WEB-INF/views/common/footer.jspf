@@ -28,5 +28,7 @@
 	</div>
 </footer>
 
+<%-- 자동 로그아웃 카운트다운 · 알림 수 갱신 · OTP 받기 --%>
+<script src="<%= ctx %>/js/common.js"></script>
 </body>
 </html>

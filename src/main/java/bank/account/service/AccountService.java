@@ -17,6 +17,10 @@ import bank.common.exception.BankException;
 import bank.common.util.DBUtil;
 import bank.common.util.MoneyUtil;
 import bank.common.util.PasswordUtil;
+import bank.notice.dto.NotiType;
+import bank.notice.service.Notifier;
+import bank.security.dto.OtpPurpose;
+import bank.security.service.OtpManager;
 
 // 현호작성
 public class AccountService {
@@ -57,8 +61,10 @@ public class AccountService {
 					moneyService.deposit(conn, new TransactionDTO(accountId, TxType.DEPOSIT, initAmount, "계좌 개설 초기 입금"));
 				}
 				conn.commit();
-				// TODO 알림: MONEY "새 계좌 110-xxxxxxxx 이(가) 개설되었습니다."
-				return accountDAO.findById(conn, accountId);
+
+				AccountDTO opened = accountDAO.findById(conn, accountId);
+				Notifier.send(memberId, NotiType.MONEY, "새 계좌 " + opened.getAccountNumber() + "이(가) 개설되었습니다.", "/account/list");
+				return opened;
 
 			} catch (SQLException | RuntimeException e) {
 				DBUtil.rollback(conn);
@@ -141,9 +147,8 @@ public class AccountService {
 	}
 
 	// 계좌이체 (비밀번호 + 1일 한도 확인) -> 이체 후 내 잔액 반환
-	public BigDecimal transfer(String memberId, long fromId, String pin, String toNumber, String amountText) {
+	public BigDecimal transfer(String memberId, long fromId, String pin, String toNumber, String amountText, String otp) {
 		BigDecimal amount = MoneyUtil.parseWon(amountText);
-		// TODO OTP: 100만원 이상이면 OTP 확인 (보안 기능 만들 때 연결)
 
 		try (Connection conn = DBUtil.getConnection()) {
 			conn.setAutoCommit(false);
@@ -167,6 +172,8 @@ public class AccountService {
 					throw new BankException("받는 계좌(" + to.getAccountNumber() + ")는 이체를 받을 수 없는 계좌입니다.");
 				}
 				checkDailyLimit(conn, fromId, amount);
+				// 100만원 이상 -> OTP (다른 검사를 다 통과한 뒤 확인해야 번호가 헛되이 쓰이지 않음)
+				OtpManager.verifyIfLarge(memberId, OtpPurpose.TRANSFER, amount, otp);
 
 				String toName = accountDAO.findOwnerName(conn, toId);
 				String fromName = accountDAO.findOwnerName(conn, fromId);
@@ -176,7 +183,12 @@ public class AccountService {
 						new TransactionDTO(fromId, TxType.TRANSFER_OUT, amount, "이체 → " + toName),
 						new TransactionDTO(toId, TxType.TRANSFER_IN, amount, "이체 ← " + fromName));
 				conn.commit();
-				// TODO 알림: MONEY (받는 사람이 다른 회원이면) "110-xxx 에서 n원이 입금되었습니다."
+
+				// 받는 사람이 다른 회원이면 입금 알림
+				if (!to.getMemberId().equals(memberId)) {
+					Notifier.send(to.getMemberId(), NotiType.MONEY, from.getAccountNumber() + "에서 " + MoneyUtil.won(amount)
+							+ "이 입금되었습니다. (입금 계좌 " + to.getAccountNumber() + ")", "/account/history");
+				}
 				return balance;
 
 			} catch (SQLException | RuntimeException e) {
@@ -252,7 +264,7 @@ public class AccountService {
 			if (accountDAO.unlock(conn, accountId) == 0) {
 				throw new BankException("잠긴 계좌가 아닙니다.");
 			}
-			// TODO 알림: SECURITY "계좌(110-xxx) 잠금이 관리자에 의해 해제되었습니다."
+			Notifier.sendToAccountOwner(accountId, NotiType.SECURITY, "계좌 잠금이 관리자에 의해 해제되었습니다. 다시 거래할 수 있습니다.", "/account/list");
 		} catch (SQLException e) {
 			throw new BankException("계좌 잠금 해제 중 오류가 발생했습니다.", e);
 		}
