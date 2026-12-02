@@ -275,4 +275,5 @@ flowchart LR
 ---
 
 ## 📸 시연 화면
-(추후 스크린샷 추가 예정)
+<img width="1741" height="1301" alt="image" src="https://github.com/user-attachments/assets/7117726b-2f91-4e08-8f08-f6a48b465827" />
+
