@@ -18,6 +18,8 @@ import bank.member.dto.MemberDTO;
 import bank.member.dto.MemberRole;
 import bank.member.dto.MemberStatus;
 import bank.member.job.LoginLockScheduler;
+import bank.notice.dto.NotiType;
+import bank.notice.service.Notifier;
 import bank.security.dto.OtpPurpose;
 import bank.security.service.OtpManager;
 
@@ -220,6 +222,9 @@ public class MemberService {
 			LocalDateTime until = LocalDateTime.now().plusSeconds(LOCK_SECONDS);
 			memberDAO.lock(conn, memberId, until);
 			LoginLockScheduler.scheduleUnlock(memberId, until);
+			// 현호작성, 알림코드
+			Notifier.send(memberId, NotiType.SECURITY, "로그인 비밀번호를 " + MAX_LOGIN_FAIL + "회 틀려 계정이 "
+					+ LOCK_SECONDS + "초 동안 잠겼습니다. 본인이 아니라면 비밀번호를 바꿔주세요.", null);
 			return "비밀번호를 " + MAX_LOGIN_FAIL + "회 틀려 계정이 잠겼습니다. "
 					+ LOCK_SECONDS + "초 후 다시 시도해주세요.";
 		}

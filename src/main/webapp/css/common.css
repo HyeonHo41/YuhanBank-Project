@@ -15,9 +15,11 @@
 	--text: #222;
 	--text-sub: #444;
 	--text-muted: #6b6b6b;
-	--line: #e3e5e8;
+	--line: #dde2e9;
 	--bg: #fff;
-	--bg-gray: #f6f7f9;
+	--bg-gray: #f3f5f8;
+	--bg-page: #eaeef4;          /* 페이지 바탕 (흰 카드와 구분되는 옅은 회청색) */
+	--bg-soft: #f6f8fb;          /* 흰 카드 안의 칸 바탕 */
 	--bg-dark: #2b2f36;
 
 	--ok: #16884c;
@@ -25,10 +27,16 @@
 	--error: #c62828;
 	--error-light: #fdecec;
 
+	--up: #d32f2f;               /* 시세 상승 빨강 */
+	--up-light: #fdecec;
+	--down: #1f4fbf;             /* 시세 하락 파랑 */
+	--down-light: #eef3fd;
+
 	--inner: 1200px;
 	--radius: 12px;
 	--radius-sm: 8px;
 	--shadow: 0 6px 24px rgba(17, 24, 39, .08);
+	--shadow-sm: 0 1px 3px rgba(16, 24, 40, .07), 0 1px 2px rgba(16, 24, 40, .04);
 
 	--font: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 }
@@ -41,8 +49,11 @@ body {
 	font-size: 1rem;
 	line-height: 1.6;
 	color: var(--text);
-	background: var(--bg-gray);
+	background: var(--bg-page);
 	word-break: keep-all;
+	display: flex;
+	flex-direction: column;
+	min-height: 100vh;
 }
 h1, h2, h3, h4, p, ul, ol, dl, dd { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
@@ -89,11 +100,11 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .flash-error { background: var(--error-light); color: var(--error); }
 
 /* 본문 영역 */
-.site-main { min-height: 60vh; padding: 40px 0 60px; }
+.site-main { flex: 1 0 auto; padding: 40px 0 60px; }
 .site-main:focus { outline: none; }
 
 /* ---------- 4. 헤더 ---------- */
-.site-header { background: #fff; border-bottom: 1px solid var(--line); }
+.site-header { background: #fff; border-bottom: 1px solid var(--line); box-shadow: var(--shadow-sm); }
 .head-main .inner {
 	display: flex; align-items: center; justify-content: space-between; gap: 16px;
 	min-height: 72px;

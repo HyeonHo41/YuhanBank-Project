@@ -342,7 +342,9 @@ public class AccountService {
 
 		if (failCnt >= MAX_PIN_FAIL) {
 			accountDAO.updateStatus(conn, accountId, AccountStatus.LOCKED);
-			
+			// 현호작성, 알림코드
+			Notifier.send(account.getMemberId(), NotiType.SECURITY, "계좌 " + account.getAccountNumber() + "의 비밀번호를 "
+					+ MAX_PIN_FAIL + "회 틀려 계좌가 잠겼습니다. 본인이 아니라면 고객센터에 알려주세요.", "/inquiry");
 			return "계좌 비밀번호를 " + MAX_PIN_FAIL + "회 틀려 계좌가 잠겼습니다. 고객센터에 잠금 해제를 요청해주세요.";
 		}
 		return "계좌 비밀번호가 일치하지 않습니다. (실패 " + failCnt + "/" + MAX_PIN_FAIL + ")";

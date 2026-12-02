@@ -120,6 +120,9 @@ public class CardService {
 				}
 				cardDAO.updateStatus(conn, cardId, status);
 				conn.commit();
+				// 현호작성, 알림코드
+				Notifier.send(memberId, NotiType.SECURITY, "카드 " + card.getCardNumber() + (status == CardStatus.LOCKED
+						? "이(가) 분실 정지되었습니다." : "의 정지가 해제되어 다시 사용할 수 있습니다."), "/card");
 
 			} catch (SQLException | RuntimeException e) {
 				DBUtil.rollback(conn);

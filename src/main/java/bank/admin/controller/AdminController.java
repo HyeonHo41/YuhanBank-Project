@@ -28,7 +28,7 @@ public class AdminController extends HttpServlet {
 		switch (path) {
 		case "/":
 			req.setAttribute("summary", adminService.getSummary());
-			forward(req, resp, "admin/index");
+			forward(req, resp, "admin/dashboard");
 			break;
 		case "/members":
 			req.setAttribute("q", req.getParameter("q"));

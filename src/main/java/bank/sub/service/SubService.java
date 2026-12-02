@@ -32,6 +32,8 @@ import bank.sub.dto.SubPaymentDTO;
 import bank.sub.dto.SubPrizeDTO;
 import bank.sub.dto.SubscriptionDTO;
 import bank.account.dto.AccountStatus;
+import bank.notice.dto.NotiType;
+import bank.notice.service.Notifier;
 
 // 성현작성
 public class SubService {
@@ -141,8 +143,11 @@ public class SubService {
 				long subAccountId = accountDAO.insert(conn, dto);
 				subDAO.insert(conn, subAccountId, autoPay.getAccountId(), monthly);
 				conn.commit();
-				// TODO 알림: SUB "청약 통장 110-xxxxxxxx 이(가) 개설되었습니다. 매달 n원이 자동 납입됩니다."
-				return accountDAO.findById(conn, subAccountId);
+				AccountDTO opened = accountDAO.findById(conn, subAccountId);
+				// 현호작성, 알림코드
+				Notifier.send(memberId, NotiType.SUB, "청약 통장 " + opened.getAccountNumber() + "이(가) 개설되었습니다. 매달 "
+						+ MoneyUtil.won(monthly) + "이 자동 납입됩니다.", "/sub");
+				return opened;
 
 			} catch (SQLException | RuntimeException e) {
 				DBUtil.rollback(conn);
@@ -300,7 +305,12 @@ public class SubService {
 				}
 				drawDAO.complete(conn, drawId);
 				conn.commit();
-				// TODO 알림: SUB 후보마다 "청약 n회차(이름) 당첨을 축하합니다!" / "청약 n회차(이름) 결과 : 낙첨"
+				// 현호작성, 알림코드
+				for (int i = 0; i < candidates.size(); i++) {
+					String title = "청약 " + drawId + "회차(" + d.getDrawName() + ")";
+					Notifier.send(candidates.get(i).getMemberId(), NotiType.SUB,
+							(i < winners) ? title + " 당첨을 축하합니다!" : title + " 결과 : 낙첨", "/sub");
+				}
 				return winners;
 
 			} catch (SQLException | RuntimeException e) {
@@ -346,7 +356,10 @@ public class SubService {
 				accountDAO.closeCards(conn, subAccountId);
 				accountDAO.updateStatus(conn, subAccountId, AccountStatus.CLOSED);
 				conn.commit();
-				// TODO 알림: SUB "청약 통장이 해지되어 n원이 110-xxx 로 환급되었습니다."
+				// 현호작성, 알림코드
+				Notifier.send(memberId, NotiType.SUB, (balance.signum() > 0)
+						? "청약 통장이 해지되어 " + MoneyUtil.won(balance) + "이 " + refund.getAccountNumber() + "(으)로 환급되었습니다."
+						: "청약 통장이 해지되었습니다.", "/sub");
 				return balance;
 
 			} catch (SQLException | RuntimeException e) {

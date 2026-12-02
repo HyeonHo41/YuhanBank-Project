@@ -25,6 +25,8 @@ import bank.loan.dao.LoanPaymentDAO;
 import bank.loan.dto.LoanDTO;
 import bank.loan.dto.LoanPaymentDTO;
 import bank.loan.dto.LoanStatus;
+import bank.notice.dto.NotiType;
+import bank.notice.service.Notifier;
 
 // 성현작성
 public class LoanService {
@@ -166,7 +168,9 @@ public class LoanService {
 				moneyService.deposit(conn, tx);
 
 				conn.commit();
-				// TODO 알림: LOAN "대출이 승인되어 n원이 입금되었습니다. (연 4.5%)"
+				// 현호작성, 알림코드
+				Notifier.send(loan.getMemberId(), NotiType.LOAN, "대출이 승인되어 " + MoneyUtil.won(loan.getOriginalAmount())
+						+ "이 입금되었습니다. (연 " + rate.toPlainString() + "%, " + loan.getLoanMonths() + "개월)", "/loan");
 				return true;
 
 			} catch (BankException e) {
@@ -174,7 +178,11 @@ public class LoanService {
 				DBUtil.rollback(conn);
 				loanDAO.reject(conn, loanId, cut(e.getMessage()));
 				conn.commit();
-				// TODO 알림: LOAN "대출이 거절되었습니다. (사유)"
+				// 현호작성, 알림코드
+				LoanDTO rejected = loanDAO.findById(conn, loanId);
+				if (rejected != null) {
+					Notifier.send(rejected.getMemberId(), NotiType.LOAN, "대출이 거절되었습니다. (" + e.getMessage() + ")", "/loan");
+				}
 				return false;
 
 			} catch (SQLException | RuntimeException e) {
@@ -250,7 +258,9 @@ public class LoanService {
 					moneyService.withdraw(conn, tx);
 					loanDAO.repay(conn, loanId, BigDecimal.ZERO, LoanStatus.REPAID);
 					conn.commit();
-					// TODO 알림: LOAN "대출 만기 : 남은 원금 n원이 자동 상환되어 대출이 끝났습니다."
+					// 현호작성, 알림코드
+					Notifier.send(loan.getMemberId(), NotiType.LOAN, "대출 만기 : 남은 원금 " + MoneyUtil.won(loan.getRemainingAmount())
+							+ "이 자동 상환되어 대출이 끝났습니다.", "/loan");
 					return true;
 				}
 
@@ -266,7 +276,11 @@ public class LoanService {
 					loanDAO.markOverdue(conn, loanId, nextInterestAt(loan));
 				}
 				conn.commit();
-				// TODO 알림: LOAN "대출 이자 납부 실패로 연체되었습니다. (사유) 연체 n회"
+				// 현호작성, 알림코드
+				if (loan != null && loan.isApproved()) {
+					Notifier.send(loan.getMemberId(), NotiType.LOAN, "대출 이자 납부 실패로 연체되었습니다. (" + e.getMessage()
+							+ ") 연체 " + (loan.getOverdueCount() + 1) + "회", "/loan");
+				}
 				return false;
 
 			} catch (SQLException | RuntimeException e) {
@@ -312,7 +326,10 @@ public class LoanService {
 				loanDAO.repay(conn, loanId, left, status);
 
 				conn.commit();
-				// TODO 알림: LOAN "대출 원금 n원을 상환했습니다. (남은 원금 n원)" / 0원이면 "대출 상환이 완료되었습니다."
+				// 현호작성, 알림코드
+				Notifier.send(memberId, NotiType.LOAN, (left.signum() == 0)
+						? "대출 원금 " + MoneyUtil.won(amount) + "을 상환하여 대출 상환이 완료되었습니다."
+						: "대출 원금 " + MoneyUtil.won(amount) + "을 상환했습니다. (남은 원금 " + MoneyUtil.won(left) + ")", "/loan");
 				return left;
 
 			} catch (SQLException | RuntimeException e) {

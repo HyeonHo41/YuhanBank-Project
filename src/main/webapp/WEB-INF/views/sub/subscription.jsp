@@ -195,7 +195,7 @@
 <%		} else if (sub == null) { %>
 							<span class="form-help">청약 통장 없음</span>
 <%		} else if (sub.getTotalPaid().compareTo(d.getMinPaid()) >= 0) { %>
-							<span class="badge badge-ok">추첨 대상</span>
+							<span class="badge badge-info">추첨 대상</span>
 <%		} else { %>
 							<span class="form-help"><%= MoneyUtil.won(d.getMinPaid().subtract(sub.getTotalPaid())) %> 더 필요</span>
 <%		} %>

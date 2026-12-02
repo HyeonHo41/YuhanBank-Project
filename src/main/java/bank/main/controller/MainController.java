@@ -5,7 +5,9 @@ import java.util.List;
 
 import bank.account.dto.AccountDTO;
 import bank.account.service.AccountService;
+import bank.fx.service.FxService;
 import bank.main.service.MainService;
+import bank.metal.service.MetalService;
 import bank.member.dto.LoginUser;
 import bank.notice.service.Notifier;
 import jakarta.servlet.ServletException;
@@ -24,6 +26,8 @@ public class MainController extends HttpServlet {
 
 	private final MainService mainService = new MainService();
 	private final AccountService accountService = new AccountService();
+	private final FxService fxService = new FxService();
+	private final MetalService metalService = new MetalService();
 
 	@Override
 	protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -44,6 +48,8 @@ public class MainController extends HttpServlet {
 		req.setAttribute("depositCount", mainService.countActiveDeposits(memberId));
 		req.setAttribute("cardCount", mainService.countCards(memberId));
 		req.setAttribute("unread", Notifier.unreadCount(memberId));
+		req.setAttribute("rates", fxService.getRates());
+		req.setAttribute("prices", metalService.getPrices());
 
 		req.getRequestDispatcher("/WEB-INF/views/main.jsp").forward(req, resp);
 	}

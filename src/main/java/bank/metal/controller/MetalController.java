@@ -111,7 +111,7 @@ public class MetalController extends HttpServlet {
 		req.setAttribute("accounts", accountService.getWonAccounts(memberId));
 		req.setAttribute("holdings", metalService.getHoldings(memberId));
 		req.setAttribute("histories", metalService.getHistories(memberId));
-		forward(req, resp, "metal/index");
+		forward(req, resp, "metal/trade");
 	}
 	
 	// 실패 시 입력값 유지 (비밀번호 제외)

@@ -91,7 +91,7 @@
 						<td>
 							<span class="badge <%= badge %>"><%= l.getStatus().getLabel() %></span>
 <%			if (l.isOverdue()) { %>
-							<span class="form-help minus">연체 <%= l.getOverdueCount() %>회</span>
+							<span class="form-help text-error">연체 <%= l.getOverdueCount() %>회</span>
 <%			} %>
 <%			if (l.isWaiting()) { %>
 							<%-- 심사 진행 바 (아래 스크립트가 1초마다 /loan/progress 로 갱신) --%>

@@ -28,6 +28,8 @@ import bank.account.dto.TransactionDTO;
 import bank.account.dto.TxType;
 import bank.account.service.MoneyService;
 import bank.account.dto.AccountStatus;
+import bank.notice.dto.NotiType;
+import bank.notice.service.Notifier;
 
 // 성현작성
 public class FxService {
@@ -102,8 +104,10 @@ public class FxService {
 				long accountId = accountDAO.insert(conn, dto);
 				foreignDAO.insert(conn, accountId);
 				conn.commit();
-				// TODO 알림: MONEY "외화 계좌 110-xxxxxxxx 이(가) 개설되었습니다."
-				return accountDAO.findById(conn, accountId);
+				AccountDTO opened = accountDAO.findById(conn, accountId);
+				// 현호작성, 알림코드
+				Notifier.send(memberId, NotiType.FX, "외화 계좌 " + opened.getAccountNumber() + "이(가) 개설되었습니다.", "/fx");
+				return opened;
 
 			} catch (SQLException | RuntimeException e) {
 				DBUtil.rollback(conn);
@@ -154,7 +158,8 @@ public class FxService {
 				accountDAO.closeCards(conn, accountId);
 				accountDAO.updateStatus(conn, accountId, AccountStatus.CLOSED);
 				conn.commit();
-				// TODO 알림: FX "외화 계좌 110-xxxxxxxx 이(가) 해지되었습니다."
+				// 현호작성, 알림코드
+				Notifier.send(memberId, NotiType.FX, "외화 계좌 " + account.getAccountNumber() + "이(가) 해지되었습니다.", "/fx");
 
 			} catch (SQLException | RuntimeException e) {
 				DBUtil.rollback(conn);
@@ -277,15 +282,21 @@ public class FxService {
 
 				historyDAO.complete(conn, exchangeHistoryId);
 				conn.commit();
-				// TODO 알림: MONEY "환전 완료: USD 100.00 매수 (138,013원)"
+				// 현호작성, 알림코드
+				Notifier.sendToAccountOwner(h.getAccountId(), NotiType.FX, "환전 완료: " + desc + " " + h.getExchangeType().getLabel()
+						+ " (" + MoneyUtil.won(h.getKrwAmount()) + ")", "/fx?tab=history");
 				return true;
 
 			} catch (BankException e) {
 				// 잔액 부족 등 -> 금액 이동은 취소하고 실패 기록만 따로 저장
 				DBUtil.rollback(conn);
 				historyDAO.fail(conn, exchangeHistoryId, cut(e.getMessage()));
+				ExchangeHistoryDTO failed = historyDAO.findByIdForUpdate(conn, exchangeHistoryId);
 				conn.commit();
-				// TODO 알림: MONEY "환전 실패: (이유)"
+				// 현호작성, 알림코드
+				if (failed != null) {
+					Notifier.sendToAccountOwner(failed.getAccountId(), NotiType.FX, "환전 실패: " + e.getMessage(), "/fx?tab=history");
+				}
 				return false;
 
 			} catch (SQLException | RuntimeException e) {

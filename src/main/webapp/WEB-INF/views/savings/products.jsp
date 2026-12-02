@@ -136,7 +136,7 @@
 						<td class="num"><%= MoneyUtil.won(s.getInterestPaid()) %></td>
 						<td><%= s.getNextPaymentAt() == null ? "-" : s.getNextPaymentAt().format(timeFormat) %></td>
 						<td><%= s.getMaturityDate().format(timeFormat) %></td>
-						<td><span class="badge <%= s.isActive() ? "badge-ok" : (s.getStatus() == ProductStatus.COMPLETED ? "badge-warn" : "") %>"><%= s.getStatus().getLabel() %></span></td>
+						<td><span class="badge <%= s.isActive() ? "badge-ok" : (s.getStatus() == ProductStatus.COMPLETED ? "badge-info" : "") %>"><%= s.getStatus().getLabel() %></span></td>
 						<td>
 <%			if (s.isActive()) { %>
 							<form action="<%= ctx %>/savings/cancel" method="post" onsubmit="return confirm('중도 해지하면 낸 원금만 돌려받고 이자는 없어요. 해지할까요?');">
@@ -177,7 +177,7 @@
 						<td class="num"><%= MoneyUtil.won(d.getInterestPaid()) %></td>
 						<td><%= d.getStartDate().format(timeFormat) %></td>
 						<td><%= d.getMaturityDate().format(timeFormat) %></td>
-						<td><span class="badge <%= d.isActive() ? "badge-ok" : (d.getStatus() == ProductStatus.COMPLETED ? "badge-warn" : "") %>"><%= d.getStatus().getLabel() %></span></td>
+						<td><span class="badge <%= d.isActive() ? "badge-ok" : (d.getStatus() == ProductStatus.COMPLETED ? "badge-info" : "") %>"><%= d.getStatus().getLabel() %></span></td>
 						<td>
 <%			if (d.isActive()) { %>
 							<form action="<%= ctx %>/savings/deposit-cancel" method="post" onsubmit="return confirm('중도 해지하면 원금을 돌려받아요(이미 받은 이자는 그대로). 해지할까요?');">

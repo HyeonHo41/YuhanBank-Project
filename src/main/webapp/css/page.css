@@ -10,7 +10,7 @@
 .page-title { font-size: 1.625rem; font-weight: 800; }
 .page-desc { margin-top: 6px; color: var(--text-muted); }
 
-.card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow-sm); }
 .card + .card { margin-top: 20px; }
 .card-title { font-size: 1.125rem; font-weight: 700; margin-bottom: 16px; }
 .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
@@ -66,12 +66,33 @@
 .badge-ok { background: var(--ok-light); color: var(--ok); }
 .badge-warn { background: #fff4d6; color: #7a5300; }
 .badge-error { background: var(--error-light); color: var(--error); }
+.badge-info { background: var(--primary-light); color: var(--primary); }
+.badge-buy { background: var(--up-light); color: var(--up); }
+.badge-sell { background: var(--down-light); color: var(--down); }
 .money { font-variant-numeric: tabular-nums; font-weight: 700; }
+
+/* 금액 : 들어온 돈 + 파랑 / 나간 돈 - 검정 */
 .plus { color: var(--primary); }
-.minus { color: var(--error); }
+.minus { color: var(--text); }
+.text-error { color: var(--error); }
+
+/* 시세 등락 : 상승 ▲ 빨강 / 하락 ▼ 파랑 / 보합 회색 */
+.up, .stat-tile dd small.up { color: var(--up); }
+.down, .stat-tile dd small.down { color: var(--down); }
+
+/* 시세가 바뀐 순간 칸 배경을 잠깐 물들임 */
+@keyframes tick-up { from { background: var(--up-light); } }
+@keyframes tick-down { from { background: var(--down-light); } }
+.stat-tile.tick-up { animation: tick-up 1.2s ease-out; }
+.stat-tile.tick-down { animation: tick-down 1.2s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+	.stat-tile.tick-up, .stat-tile.tick-down { animation: none; }
+}
 
 .stat-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
-.stat-tile { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+.stat-tile { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow-sm); }
+/* 흰 카드 안에 있는 칸은 옅은 바탕으로 구분 */
+.card .stat-tile { background: var(--bg-soft); box-shadow: none; }
 .stat-tile dt { font-size: .875rem; color: var(--text-muted); }
 .stat-tile dd { margin-top: 6px; font-size: 1.5rem; font-weight: 800; }
 .stat-tile dd a:hover { color: var(--primary); text-decoration: underline; }
@@ -90,6 +111,11 @@
 
 /* ---------- 6-2. 계좌 화면 ---------- */
 .card.narrow { max-width: 600px; }
+
+/* 증여 : 보내는 금액 · 차감 · 받는 금액 미리보기 */
+.stat-tiles.gift-calc { grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+.gift-calc .stat-tile { padding: 12px 14px; }
+.gift-calc .stat-tile dd { font-size: 1.125rem; }
 
 /* 고르기 (라디오 버튼을 카드처럼) */
 .choice-group { border: 0; padding: 0; margin: 0 0 16px; }
@@ -114,7 +140,7 @@
 .period-links a:hover { text-decoration: underline; }
 
 /* ---------- 6-3. 카드 화면 ---------- */
-.bank-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.bank-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); }
 .bank-card-face {
 	display: flex; flex-direction: column; gap: 6px; padding: 20px;
 	background: linear-gradient(135deg, var(--primary), #4f7fe8); color: #fff;
@@ -183,4 +209,55 @@
 	.stat-tiles { grid-template-columns: repeat(2, 1fr); gap: 10px; }
 	.stat-tile { padding: 14px; }
 	.stat-tile dd { font-size: 1.125rem; }
+}
+
+/* ---------- 메인 : 오늘의 시세 (환율 · 금·은) ---------- */
+.market-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.market-live { font-size: .8125rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px; }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 rgba(22, 136, 76, .5); animation: live-pulse 2s infinite; }
+@keyframes live-pulse { 70% { box-shadow: 0 0 0 6px rgba(22, 136, 76, 0); } 100% { box-shadow: 0 0 0 0 rgba(22, 136, 76, 0); } }
+
+.market-board { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; }
+.market-group-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+.market-group-head h3 { font-size: .9375rem; font-weight: 700; }
+.market-group-head h3 small { margin-left: 4px; font-size: .75rem; font-weight: 500; color: var(--text-muted); }
+.market-group-head a { font-size: .8125rem; font-weight: 600; color: var(--primary); }
+.market-group-head a:hover { text-decoration: underline; }
+
+.market-tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.market-tiles.metal { grid-template-columns: 1fr; }
+.market-tile { background: var(--bg-soft); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; transition: border-color .2s; }
+.market-tile:hover { border-color: #c5cdd8; }
+.market-tile.tick-up { animation: tick-up 1.2s ease-out; }
+.market-tile.tick-down { animation: tick-down 1.2s ease-out; }
+
+.market-head { display: flex; align-items: center; gap: 8px; }
+.market-icon {
+	display: inline-flex; align-items: center; justify-content: center; flex: none;
+	width: 28px; height: 28px; border-radius: 50%; font-size: .8125rem; font-weight: 800;
+}
+.market-icon.fx { background: var(--primary-light); color: var(--primary); }
+.market-icon.gold { background: linear-gradient(135deg, #f8e08e, #d4a72c); color: #5c4200; }
+.market-icon.silver { background: linear-gradient(135deg, #eef1f5, #b8c0cc); color: #3d4550; }
+.market-name { font-size: .875rem; font-weight: 600; color: var(--text-sub); }
+.market-name small { margin-left: 2px; font-size: .75rem; font-weight: 500; color: var(--text-muted); }
+
+.market-price { margin-top: 8px; font-size: 1.375rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.market-price small { margin-left: 2px; font-size: .8125rem; font-weight: 600; color: var(--text-muted); }
+.market-change { margin-top: 2px; font-size: .8125rem; font-weight: 700; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.market-change.up { color: var(--up); }
+.market-change.down { color: var(--down); }
+.market-pct { font-weight: 600; opacity: .85; }
+
+@media (max-width: 900px) {
+	.market-board { grid-template-columns: 1fr; }
+	.market-tiles.metal { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 480px) {
+	.market-tiles, .market-tiles.metal { grid-template-columns: 1fr 1fr; gap: 8px; }
+	.market-tile { padding: 12px; }
+	.market-price { font-size: 1.125rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.live-dot, .market-tile.tick-up, .market-tile.tick-down { animation: none; }
 }

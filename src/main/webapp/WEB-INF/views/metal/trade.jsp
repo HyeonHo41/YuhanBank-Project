@@ -53,14 +53,14 @@
 
 	<%-- ① 실시간 시세 전광판 (아래 스크립트가 5초마다 /metal/prices 로 갱신) --%>
 	<section class="card" aria-labelledby="price-title">
-		<h2 id="price-title" class="card-title">실시간 시세 <small class="form-help">1g당 원 · 상승 ▲ 빨강 / 하락 ▼ 파랑</small></h2>
+		<h2 id="price-title" class="card-title">실시간 시세 <small class="form-help">1g당 원 · <span class="up">상승 ▲</span> / <span class="down">하락 ▼</span></small></h2>
 <% if (prices.isEmpty()) { %>
 		<p class="empty">시세 정보를 준비하고 있어요. 잠시 후 새로고침해주세요.</p>
 <% } else { %>
 		<dl class="stat-tiles" id="price-board" aria-live="polite">
 <%	for (MetalPriceDTO p : prices) {
 		String code = p.getMetalType().name();
-		String changeClass = p.isUp() ? "minus" : p.isDown() ? "plus" : "";
+		String changeClass = p.isUp() ? "up" : p.isDown() ? "down" : "";
 		String arrow = p.isUp() ? "▲" : p.isDown() ? "▼" : "-"; %>
 			<div class="stat-tile">
 				<dt><%= p.getMetalType().getLabel() %> (<%= code %>)</dt>
@@ -182,7 +182,7 @@
 					<tr>
 						<td><%= x.getMetalDate().format(timeFormat) %></td>
 						<td><%= x.getMetalType().getLabel() %></td>
-						<td><span class="badge <%= buy ? "badge-warn" : "badge-ok" %>"><%= x.getTradeType().getLabel() %></span></td>
+						<td><span class="badge <%= buy ? "badge-buy" : "badge-sell" %>"><%= x.getTradeType().getLabel() %></span></td>
 						<td class="num money"><%= gramFormat.format(x.getMetalAmount()) %>g</td>
 						<td class="num"><%= priceFormat.format(x.getMetalPrice()) %>원</td>
 						<td class="num money <%= buy ? "minus" : "plus" %>"><%= buy ? "-" : "+" %><%= MoneyUtil.won(x.getTotalAmount()) %></td>
@@ -220,10 +220,19 @@
 			var changeEl = document.getElementById("change-" + p.code);
 			if (!priceEl || !changeEl) return;
 			var change = Number(p.change);
+			var before = prices[p.code];
 			priceEl.textContent = fmt(p.price) + "원";
 			changeEl.textContent = (change > 0 ? "▲ " : change < 0 ? "▼ " : "- ") + fmt(Math.abs(change));
-			changeEl.className = change > 0 ? "minus" : change < 0 ? "plus" : "";
+			changeEl.className = change > 0 ? "up" : change < 0 ? "down" : "";
 			prices[p.code] = Number(p.price);
+
+			// 값이 바뀐 칸만 잠깐 빨강/파랑으로 물들임
+			var tile = priceEl.closest(".stat-tile");
+			if (tile && before !== undefined && before !== prices[p.code]) {
+				tile.classList.remove("tick-up", "tick-down");
+				void tile.offsetWidth;
+				tile.classList.add(prices[p.code] > before ? "tick-up" : "tick-down");
+			}
 		};
 
 		if (board) {
