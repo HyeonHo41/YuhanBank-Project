@@ -17,5 +17,6 @@
 		<a href="<%= ctx %>/admin/inquiries"<%= on(adminMenu, "inquiries") %>>고객 문의</a>
 		<a href="<%= ctx %>/admin/stats"<%= on(adminMenu, "stats") %>>통계</a>
 		<a href="<%= ctx %>/admin/maintenance"<%= on(adminMenu, "maintenance") %>>점검 일정</a>
+		<a href="<%= ctx %>/admin/sub"<%= on(adminMenu, "sub") %>>청약 회차</a> <!-- 12/02 17:54 추가 -->
 	</nav>
 </div>
