@@ -18,6 +18,13 @@ import bank.security.service.SuspiciousWatcher;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
 import jakarta.servlet.annotation.WebListener;
+import bank.fx.job.RateDaemonJob;
+import bank.fx.job.ExchangeJob;
+import bank.metal.job.MetalDaemonJob; // 12/02 15:19 추가
+import bank.loan.job.LoanInterestJob; // 12/02 16:26 추가
+import bank.loan.job.LoanReviewJob; // 12/02 16:26 추가
+import bank.sub.job.SubDrawJob; // 12/02 17:12 추가
+import bank.sub.job.SubPaymentJob; // 12/02 17:12 추가
 
 // 현호작성
 // 서버 시작·종료 시 스레드 관리 (웹에는 main()이 없어서 Tomcat이 대신 호출)
@@ -44,7 +51,21 @@ public class AppLifecycleListener implements ServletContextListener {
 		start("이상 거래 감시", SuspiciousWatcher::start);
 
 		// 대출·환전·금은·청약 스레드는 여기에 start(...) 한 줄씩 추가
+		// 환율 (성현작성)
+		start("환율 시세", RateDaemonJob::start);
+		start("환전 처리 복구", ExchangeJob::restore);
 
+		// 금·은 (성현작성)
+		start("금·은 시세", MetalDaemonJob::start); // 12/02 15:19 추가
+
+		// 대출 (성현작성)
+		start("대출 심사 복구", LoanReviewJob::restore); // 12/02 16:26 추가
+		start("대출 이자·연체", LoanInterestJob::start); // 12/02 16:26 추가
+
+		// 청약 (성현작성)
+		start("청약 자동 납입", SubPaymentJob::start); // 12/02 17:12 추가
+		start("청약 발표 복구", SubDrawJob::restore); // 12/02 17:12 추가
+		
 		LOG.info("YuhanBank 시작 완료");
 	}
 

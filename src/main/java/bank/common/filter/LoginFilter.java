@@ -60,9 +60,10 @@ public class LoginFilter implements Filter {
 		}
 
 		// 남은 시간만 묻는 요청은 활동으로 치지 않음 (화면이 주기적으로 물어봐서)
-		if (!path.endsWith("/remaining")) {
+		if (!path.endsWith("/remaining") && !path.equals("/fx/rates") && !path.equals("/metal/prices")) {
 			AutoLogoutWatcher.touch(session);
-		}
+		} // 12/02 17:43 /metal/prices  추가
+		
 		// 관리자 권한체크
 		if ((path.equals("/admin") || path.startsWith("/admin/")) && !loginUser.isAdmin()) {
 			resp.sendError(HttpServletResponse.SC_FORBIDDEN);
@@ -74,8 +75,9 @@ public class LoginFilter implements Filter {
 
 	// 화면에서 fetch로 부르는 주소 (로그인 화면으로 보내지 않고 401만 응답)
 	private boolean isAjax(String path) {
-		return path.startsWith("/session/") || path.startsWith("/otp/") || path.equals("/account/receiver");
-	}
+		return path.startsWith("/session/") || path.startsWith("/otp/") || path.equals("/account/receiver")
+				|| path.equals("/fx/rates") || path.equals("/metal/prices") || path.equals("/loan/progress");
+	} // 12/02 17:43 /fx/rates - /loan/profress 추가
 
 	// 로그인 없이 들어갈 수 있는 주소
 	private boolean isPublic(String path) {
