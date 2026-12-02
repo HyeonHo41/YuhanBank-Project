@@ -60,14 +60,14 @@
 
 	<%-- ① 실시간 환율 전광판 (아래 스크립트가 5초마다 /fx/rates 로 갱신) --%>
 	<section class="card" aria-labelledby="rate-title">
-		<h2 id="rate-title" class="card-title">실시간 환율 <small class="form-help">1통화당 원 · 상승 ▲ 빨강 / 하락 ▼ 파랑</small></h2>
+		<h2 id="rate-title" class="card-title">실시간 환율 <small class="form-help">1통화당 원 · <span class="up">상승 ▲</span> / <span class="down">하락 ▼</span></small></h2>
 <% if (rates.isEmpty()) { %>
 		<p class="empty">환율 정보를 준비하고 있어요. 잠시 후 새로고침해주세요.</p>
 <% } else { %>
 		<dl class="stat-tiles" id="rate-board" aria-live="polite">
 <%	for (ExchangeRateDTO r : rates) {
 		String code = r.getCurrency().name();
-		String changeClass = r.isUp() ? "minus" : r.isDown() ? "plus" : "";
+		String changeClass = r.isUp() ? "up" : r.isDown() ? "down" : "";
 		String arrow = r.isUp() ? "▲" : r.isDown() ? "▼" : "-"; %>
 			<div class="stat-tile">
 				<dt><%= code %> <%= r.getCurrency().getLabel() %></dt>
@@ -225,7 +225,7 @@
 					: x.getStatus() == ExchangeStatus.FAILED ? "badge-error" : "badge-warn"; %>
 					<tr>
 						<td><%= x.getExchangeDate().format(timeFormat) %></td>
-						<td><%= x.getExchangeType().getLabel() %></td>
+						<td><span class="badge <%= x.getExchangeType() == ExchangeType.BUY ? "badge-buy" : "badge-sell" %>"><%= x.getExchangeType().getLabel() %></span></td>
 						<td class="num money"><%= x.getCurrency().name() %> <%= fxFormat.format(x.getExchangeAmount()) %></td>
 						<td class="num"><%= rateFormat.format(x.getExchangeRate()) %></td>
 						<td class="num money <%= x.getExchangeType() == ExchangeType.BUY ? "minus" : "plus" %>"><%= x.getExchangeType() == ExchangeType.BUY ? "-" : "+" %><%= MoneyUtil.won(x.getKrwAmount()) %></td>
@@ -270,10 +270,19 @@
 			var changeEl = document.getElementById("change-" + r.code);
 			if (!rateEl || !changeEl) return;
 			var change = Number(r.change);
+			var before = rates[r.code];
 			rateEl.textContent = fmt(r.rate);
 			changeEl.textContent = (change > 0 ? "▲ " : change < 0 ? "▼ " : "- ") + fmt(Math.abs(change));
-			changeEl.className = change > 0 ? "minus" : change < 0 ? "plus" : "";
+			changeEl.className = change > 0 ? "up" : change < 0 ? "down" : "";
 			rates[r.code] = Number(r.rate);
+
+			// 값이 바뀐 칸만 잠깐 빨강/파랑으로 물들임
+			var tile = rateEl.closest(".stat-tile");
+			if (tile && before !== undefined && before !== rates[r.code]) {
+				tile.classList.remove("tick-up", "tick-down");
+				void tile.offsetWidth;
+				tile.classList.add(rates[r.code] > before ? "tick-up" : "tick-down");
+			}
 		};
 
 		if (board) {

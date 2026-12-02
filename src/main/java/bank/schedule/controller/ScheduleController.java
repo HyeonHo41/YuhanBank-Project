@@ -128,7 +128,7 @@ public class ScheduleController extends HttpServlet {
 		req.setAttribute("accounts", accountService.getWonAccounts(memberId));
 		req.setAttribute("reserves", scheduleService.getReserves(memberId));
 		req.setAttribute("autos", scheduleService.getAutos(memberId));
-		forward(req, resp, "schedule/index");
+		forward(req, resp, "schedule/scheduledTransfer");
 	}
 
 	// 실패 시 입력값 유지 (비밀번호 제외)

@@ -101,7 +101,7 @@ public class SubController extends HttpServlet {
 		req.setAttribute("draws", subService.getDraws());
 		req.setAttribute("prizes", subService.getMyPrizes(memberId));
 		req.setAttribute("accounts", accountService.getWonAccounts(memberId));
-		forward(req, resp, "sub/index");
+		forward(req, resp, "sub/subscription");
 	}
 	
 	// 실패 시 입력값 유지 (비밀번호 제외)

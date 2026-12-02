@@ -135,7 +135,7 @@ public class CardController extends HttpServlet {
 		req.setAttribute("cards", cardService.getCards(memberId));
 		req.setAttribute("accounts", accountService.getWonAccounts(memberId));
 		req.setAttribute("maxLimit", CardService.MAX_LIMIT);
-		forward(req, resp, "card/index");
+		forward(req, resp, "card/manage");
 	}
 
 	// 로그인한 회원 아이디 (LoginFilter가 로그인 확인을 마친 뒤라 null 아님)

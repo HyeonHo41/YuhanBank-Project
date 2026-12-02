@@ -24,6 +24,8 @@ import bank.metal.dao.MetalPriceDAO;
 import bank.metal.dto.MetalHistoryDTO;
 import bank.metal.dto.MetalHoldingDTO;
 import bank.metal.dto.MetalPriceDTO;
+import bank.notice.dto.NotiType;
+import bank.notice.service.Notifier;
 
 // 성현작성
 public class MetalService {
@@ -125,7 +127,9 @@ public class MetalService {
 
 				historyDAO.insert(conn, history);
 				conn.commit();
-				// TODO 알림: METAL "금 1.5000g 매수 완료 (285,000원)"
+				// 현호작성, 알림코드
+				Notifier.send(memberId, NotiType.METAL, desc + " " + tradeType.getLabel() + " 완료 (" + MoneyUtil.won(total) + ")",
+						"/metal?tab=history");
 				return history;
 
 			} catch (SQLException | RuntimeException e) {

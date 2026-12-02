@@ -169,6 +169,7 @@
 					<ul class="sub">
 						<li><a href="<%= ctx %>/account/transfer">계좌이체</a></li>
 						<li><a href="<%= ctx %>/schedule">예약·자동이체</a></li>
+						<li><a href="<%= ctx %>/gift">증여</a></li>
 					</ul>
 				</li>
 				<li><a href="<%= ctx %>/savings"<%= on(menu, "savings") %>>예금·적금</a></li>

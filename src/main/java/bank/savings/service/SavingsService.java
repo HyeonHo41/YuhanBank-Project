@@ -114,6 +114,9 @@ public class SavingsService {
 				}
 				savingsDAO.finish(conn, savingsId, ProductStatus.CANCELLED);
 				conn.commit();
+				// 현호작성, 알림코드
+				Notifier.send(memberId, NotiType.MONEY, "적금 '" + s.getSavingsName() + "'을(를) 중도 해지했습니다. 납입 원금 "
+						+ MoneyUtil.won(total) + "이 입금되었습니다. (이자 없음)", "/savings");
 				return total;
 
 			} catch (SQLException | RuntimeException e) {
@@ -194,6 +197,9 @@ public class SavingsService {
 						"정기예금 중도 해지 (원금)", "DEP:" + depositId + ":END"));
 				depositDAO.finish(conn, depositId, ProductStatus.CANCELLED);
 				conn.commit();
+				// 현호작성, 알림코드
+				Notifier.send(memberId, NotiType.MONEY, "정기예금을 중도 해지했습니다. 원금 " + MoneyUtil.won(d.getPrincipal())
+						+ "이 입금되었습니다.", "/savings?tab=deposit");
 				return d.getPrincipal();
 
 			} catch (SQLException | RuntimeException e) {

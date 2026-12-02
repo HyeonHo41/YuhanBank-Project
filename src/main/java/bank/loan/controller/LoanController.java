@@ -136,7 +136,7 @@ public class LoanController extends HttpServlet {
 				req.setAttribute("error", e.getMessage());
 			}
 		}
-		forward(req, resp, "loan/index");
+		forward(req, resp, "loan/manage");
 	}
 	
 	// 실패 시 입력값 유지 (비밀번호 제외)

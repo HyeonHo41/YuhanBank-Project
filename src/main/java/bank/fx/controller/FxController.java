@@ -143,7 +143,7 @@ public class FxController extends HttpServlet {
 		req.setAttribute("accounts", accountService.getWonAccounts(memberId));
 		req.setAttribute("foreignAccounts", fxService.getForeignAccounts(memberId));
 		req.setAttribute("histories", fxService.getHistories(memberId));
-		forward(req, resp, "fx/index");
+		forward(req, resp, "fx/exchange");
 	}
 
 	// 실패 시 입력값 유지 (비밀번호 제외)

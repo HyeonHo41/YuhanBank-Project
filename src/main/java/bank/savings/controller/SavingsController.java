@@ -134,7 +134,7 @@ public class SavingsController extends HttpServlet {
 		req.setAttribute("deposits", savingsService.getDeposits(memberId));
 		req.setAttribute("savingsRate", SavingsService.SAVINGS_RATE);
 		req.setAttribute("depositRate", SavingsService.DEPOSIT_RATE);
-		forward(req, resp, "savings/index");
+		forward(req, resp, "savings/products");
 	}
 
 	// 로그인한 회원 아이디 (LoginFilter가 로그인 확인을 마친 뒤라 null 아님)

@@ -2,21 +2,23 @@
 <%--
 	관리자 화면 공통 메뉴 (현호작성) - header.jspf 다음에 include
 	각 관리자 JSP 맨 위에서 request.setAttribute("adminMenu", "members") 처럼 현재 메뉴를 넘김
-	adminMenu 값 : home | members | accounts | suspicious | inquiries | stats | maintenance
+	adminMenu 값 : home | members | accounts | suspicious | inquiries | stats | maintenance | sub
 --%>
 <%
 	String adminMenu = (String) request.getAttribute("adminMenu");
 	if (adminMenu == null) adminMenu = "";
+	String navCtx = request.getContextPath();
+	String navOn = " class=\"on\" aria-current=\"page\"";
 %>
 <div class="inner">
 	<nav class="tabs admin-tabs" aria-label="관리자 메뉴">
-		<a href="<%= ctx %>/admin"<%= on(adminMenu, "home") %>>요약</a>
-		<a href="<%= ctx %>/admin/members"<%= on(adminMenu, "members") %>>회원</a>
-		<a href="<%= ctx %>/admin/accounts"<%= on(adminMenu, "accounts") %>>계좌</a>
-		<a href="<%= ctx %>/admin/suspicious"<%= on(adminMenu, "suspicious") %>>이상 거래</a>
-		<a href="<%= ctx %>/admin/inquiries"<%= on(adminMenu, "inquiries") %>>고객 문의</a>
-		<a href="<%= ctx %>/admin/stats"<%= on(adminMenu, "stats") %>>통계</a>
-		<a href="<%= ctx %>/admin/maintenance"<%= on(adminMenu, "maintenance") %>>점검 일정</a>
-		<a href="<%= ctx %>/admin/sub"<%= on(adminMenu, "sub") %>>청약 회차</a> <!-- 12/02 17:54 추가 -->
+		<a href="<%= navCtx %>/admin"<%= "home".equals(adminMenu) ? navOn : "" %>>요약</a>
+		<a href="<%= navCtx %>/admin/members"<%= "members".equals(adminMenu) ? navOn : "" %>>회원</a>
+		<a href="<%= navCtx %>/admin/accounts"<%= "accounts".equals(adminMenu) ? navOn : "" %>>계좌</a>
+		<a href="<%= navCtx %>/admin/suspicious"<%= "suspicious".equals(adminMenu) ? navOn : "" %>>이상 거래</a>
+		<a href="<%= navCtx %>/admin/inquiries"<%= "inquiries".equals(adminMenu) ? navOn : "" %>>고객 문의</a>
+		<a href="<%= navCtx %>/admin/stats"<%= "stats".equals(adminMenu) ? navOn : "" %>>통계</a>
+		<a href="<%= navCtx %>/admin/maintenance"<%= "maintenance".equals(adminMenu) ? navOn : "" %>>점검 일정</a>
+		<a href="<%= navCtx %>/admin/sub"<%= "sub".equals(adminMenu) ? navOn : "" %>>청약 회차</a> <!-- 12/02 17:54 추가 -->
 	</nav>
 </div>
